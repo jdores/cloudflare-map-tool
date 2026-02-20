@@ -58,9 +58,7 @@
 
   <!-- Footer with attribution -->
   <footer class="app-footer">
-    <span>City data: <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a> (CC-BY)</span>
-    <span>Map tiles: &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</span>
-    <span><a href="https://github.com/jdores/cloudflare-map-tool" target="_blank" rel="noopener">GitHub</a></span>
+    <span>&copy; 2026 Jos&eacute; Dores. Built with <a href="https://workers.cloudflare.com/" target="_blank" rel="noopener">Cloudflare Workers</a> / <a href="https://github.com/jdores/cloudflare-map-tool" target="_blank" rel="noopener">GitHub</a> / <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a> (CC-BY) / Map tiles: &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</span>
   </footer>
 
   <!-- CSV Help overlay -->
@@ -106,7 +104,10 @@ New York,New York,United States,,</pre>
     <div class="overlay-content overlay-wide">
       <div class="overlay-header">
         <h2 id="dc-overlay-title">Cloudflare Datacenters</h2>
-        <button class="overlay-close" data-overlay="overlay-datacenters">&times;</button>
+        <div class="overlay-header-actions">
+          <button id="btn-sync" class="btn btn-sync" title="Sync datacenter locations from Cloudflare">Sync Now</button>
+          <button class="overlay-close" data-overlay="overlay-datacenters">&times;</button>
+        </div>
       </div>
       <div class="overlay-body">
         <div id="dc-list-loading">Loading datacenter locations...</div>

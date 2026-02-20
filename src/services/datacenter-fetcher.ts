@@ -2,7 +2,7 @@
  * Cron job: Fetch Cloudflare datacenter locations from the network page.
  *
  * 1. Fetch https://www.cloudflare.com/en-gb/network/ with Accept: text/markdown
- * 2. Parse city/country names from the markdown
+ * 2. Parse city/country names from the response (markdown or HTML fallback)
  * 3. Geocode each location using the geocoder service
  * 4. Store results in KV DATACENTERS namespace
  */
@@ -24,6 +24,38 @@ interface DatacenterData {
 
 const CF_NETWORK_URL = 'https://www.cloudflare.com/en-gb/network/';
 const DATACENTERS_KV_KEY = 'datacenter_locations';
+
+/**
+ * Convert HTML to plain text suitable for the city parser.
+ *
+ * The Cloudflare network page sometimes returns HTML instead of markdown
+ * (especially when fetched from within a Cloudflare Worker). This function
+ * converts the HTML to a line-per-element text format that the existing
+ * parseCitiesFromMarkdown() can parse.
+ *
+ * Strategy: replace closing tags and <br> with newlines, strip remaining tags,
+ * decode common HTML entities, collapse blank lines.
+ */
+function htmlToText(html: string): string {
+  return html
+    // Replace closing tags with newlines (each element's text ends up on its own line)
+    .replace(/<\/[^>]*>/g, '\n')
+    // Replace <br> variants with newlines
+    .replace(/<br\s*\/?>/gi, '\n')
+    // Strip remaining HTML tags
+    .replace(/<[^>]*>/g, '')
+    // Decode common HTML entities
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#x27;/g, "'")
+    .replace(/&apos;/g, "'")
+    .replace(/&copy;/g, '©')
+    .replace(/&nbsp;/g, ' ')
+    // Collapse multiple blank lines
+    .replace(/\n{3,}/g, '\n\n');
+}
 
 /**
  * Parse city names from the Cloudflare network page markdown.
@@ -110,14 +142,17 @@ function parseCitiesFromMarkdown(markdown: string): Array<{ city: string; countr
       continue;
     }
 
-    // Fallback: city name without country code (e.g. "Taipei\*", "Taipei*", "Taipei")
-    // Some entries on the CF network page omit the 2-letter country code.
-    if (!trimmed.includes(',')) {
+    // Fallback: city name without country code (e.g. "Taipei\*", "Taipei*")
+    // On the CF network page, city-only entries always carry a trailing asterisk.
+    // We require the * suffix to avoid matching navigation/footer text that
+    // htmlToText() flattens into plain lines (e.g. "COMPANY", "Trust", "Sign up").
+    if (!trimmed.includes(',') && /\\\*$|\*$/.test(trimmed)) {
       const cityOnly = trimmed.replace(/\\\*$/, '').replace(/\*$/, '').trim();
       if (
         cityOnly.length > 1 &&
         cityOnly.length < 80 &&
         /^[A-ZÀ-Ý]/.test(cityOnly) &&
+        !/^[A-ZÀ-Ý\s]+$/.test(cityOnly) && // reject ALL UPPERCASE (nav items)
         !cityOnly.includes('http') &&
         !cityOnly.includes('[') &&
         !cityOnly.includes('!')
@@ -143,7 +178,7 @@ export async function fetchDatacenterLocations(
 ): Promise<void> {
   console.log('Cron: Starting datacenter location refresh');
 
-  let markdown: string;
+  let pageText: string;
   try {
     const response = await fetch(CF_NETWORK_URL, {
       headers: {
@@ -157,15 +192,25 @@ export async function fetchDatacenterLocations(
       return;
     }
 
-    markdown = await response.text();
-    console.log(`Cron: Fetched CF network page (${markdown.length} chars)`);
+    const rawBody = await response.text();
+    const contentType = response.headers.get('content-type') || '';
+    console.log(`Cron: Fetched CF network page (${rawBody.length} chars, content-type: ${contentType})`);
+
+    // Detect HTML response and convert to text for parsing
+    const isHtml = contentType.includes('text/html') || rawBody.trimStart().startsWith('<!DOCTYPE') || rawBody.trimStart().startsWith('<html');
+    if (isHtml) {
+      console.log('Cron: Response is HTML — converting to text for parsing');
+      pageText = htmlToText(rawBody);
+    } else {
+      pageText = rawBody;
+    }
   } catch (error) {
     console.error('Cron: Failed to fetch CF network page:', error);
     return;
   }
 
-  // Parse city names from markdown
-  const parsedLocations = parseCitiesFromMarkdown(markdown);
+  // Parse city names from text (works on both markdown and converted HTML)
+  const parsedLocations = parseCitiesFromMarkdown(pageText);
   console.log(`Cron: Parsed ${parsedLocations.length} potential datacenter locations`);
 
   if (parsedLocations.length === 0) {

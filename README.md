@@ -12,8 +12,9 @@ A web-based tool for Cloudflare Sales employees to visualize prospect site locat
 - Downloadable CSV template (`customer-locations.csv`)
 - In-app CSV Help overlay explaining template format and usage
 - Datacenter list overlay organized by region with counts and metadata
+- Manual sync button in datacenter overlay to refresh locations on demand
 - Error reporting for failed geocoding rows
-- Daily automatic refresh of datacenter locations from cloudflare.com
+- Daily automatic refresh of datacenter locations from cloudflare.com (+ manual sync via API)
 - All controls in a consistent header bar with Cloudflare branding
 
 ## Tech Stack
@@ -74,10 +75,10 @@ npm run deploy
 
 ### 5. Populate datacenter data
 
-After the first deploy, the datacenter data will be empty until the daily cron runs (01:00 UTC). To trigger it immediately:
+After the first deploy, the datacenter data will be empty until the daily cron runs (01:00 UTC). To populate immediately, open the app and click the **Sync Now** button in the Datacenters overlay, or call the API directly:
 
 ```bash
-npx wrangler triggers run scheduled --cron "0 1 * * *"
+curl -X POST https://your-domain/api/sync
 ```
 
 ### 6. (Optional) Restrict access with Cloudflare Access
@@ -116,6 +117,7 @@ src/
   routes/
     datacenters.ts          # GET /api/datacenters
     geocode.ts              # POST /api/geocode
+    sync.ts                 # POST /api/sync (manual datacenter refresh)
     template.ts             # GET /api/template
   services/
     geocoder.ts             # Three-tier geocoding logic

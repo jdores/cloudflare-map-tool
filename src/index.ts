@@ -5,6 +5,7 @@
  *   GET  /                → Static frontend (served by Workers Static Assets)
  *   GET  /api/datacenters → Return cached datacenter locations
  *   POST /api/geocode     → Geocode prospect CSV rows
+ *   POST /api/sync        → Trigger manual datacenter location sync
  *   GET  /api/template    → Download CSV template
  *
  * Cron:
@@ -13,6 +14,7 @@
 
 import { handleGetDatacenters } from './routes/datacenters';
 import { handlePostGeocode } from './routes/geocode';
+import { handlePostSync } from './routes/sync';
 import { handleGetTemplate } from './routes/template';
 import { fetchDatacenterLocations } from './services/datacenter-fetcher';
 
@@ -36,6 +38,8 @@ export default {
         response = await handleGetDatacenters(env.DATACENTERS);
       } else if (path === '/api/geocode' && method === 'POST') {
         response = await handlePostGeocode(request, env.GEOCODE_CACHE);
+      } else if (path === '/api/sync' && method === 'POST') {
+        response = await handlePostSync(env.DATACENTERS, env.GEOCODE_CACHE);
       } else if (path === '/api/template' && method === 'GET') {
         response = await handleGetTemplate();
       } else if (path.startsWith('/api/')) {

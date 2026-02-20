@@ -1,5 +1,89 @@
 # Changelog
 
+## 2026-02-20 — CR-023: Fix sync data not persisting across page refreshes
+
+**Description:** After clicking "Sync Now", refreshing the page showed stale datacenter data instead of the freshly synced data.
+
+**Changes:**
+
+- **Root cause:** The `GET /api/datacenters` endpoint returned a `Cache-Control: public, max-age=3600` header, telling the browser to cache the response for 1 hour. After sync updated KV, the browser still served its cached (pre-sync) response on page refresh.
+- **Fix:** Changed the `Cache-Control` header from `public, max-age=3600` to `no-store`. The browser now always fetches fresh data from the server. Since the data is served from Cloudflare KV (sub-millisecond edge reads), there is no performance penalty.
+
+**Files modified:**
+- `src/routes/datacenters.ts` — Changed `Cache-Control` header from `public, max-age=3600` to `no-store`
+- `design/prd.md` — Removed `Cache-Control` from `GET /api/datacenters` response spec
+- `design/change-request.md` — Moved CR-023 to Finalized
+
+**Rationale:** CR-023 (FR-023 bugfix).
+
+---
+
+## 2026-02-20 — CR-022: Fix datacenter parser false positives from nav/footer
+
+**Description:** Tightened the city-only fallback parser to stop picking up navigation and footer items as datacenter locations.
+
+**Changes:**
+
+- **Require `*` suffix:** The city-only fallback in `parseCitiesFromMarkdown()` now only matches lines ending with `*` or `\*`. On the CF network page, city-only entries (like `Taipei*`) always carry this asterisk, while navigation items ("Application services", "Customer support", "Sign up") do not. Previously any title-case text line without a comma was accepted.
+- **Reject ALL UPPERCASE:** Added a regex filter (`/^[A-ZÀ-Ý\s]+$/`) to reject entries that are entirely uppercase, catching navigation items like "COMPANY", "COMPLIANCE", "GDPR", "GETTING STARTED".
+- **Updated comments:** Clarified the rationale for the `*` requirement in the code comments.
+
+**Files modified:**
+- `src/services/datacenter-fetcher.ts` — Tightened city-only fallback (require `*` suffix, reject ALL CAPS)
+- `design/prd.md` — Updated edge case for datacenter entries without country codes
+- `design/change-request.md` — Moved CR-022 (parser noise) to Finalized
+
+**Rationale:** CR-022 (FR-009, FR-016 bugfix).
+
+---
+
+## 2026-02-20 — CR-022: Fix sync button UX and HTML fallback parsing
+
+**Description:** Fixed multiple issues with the datacenter overlay: loading text not hiding, sync button UX, date format missing time, and Taipei still missing after sync due to HTML response from Cloudflare.
+
+**Changes:**
+
+- **CSS `.hidden` rule:** Added a generic `.hidden { display: none !important; }` rule at the top of `style.css`. The "Loading datacenter locations..." div was remaining visible alongside the data because the existing `.hidden` rules were scoped (`.banner.hidden`, `.overlay.hidden`, `.progress.hidden`) and had no effect on plain `<div>` elements. Removed the now-redundant scoped rules.
+- **Sync button UX:** Changed the button text from "Syncing..." to empty string while syncing. Added CSS for a spinner animation (`.btn-sync:disabled:empty::after`) that displays a rotating circle when the button is disabled and empty. Added `min-width: 80px` and `min-height: 28px` to prevent the button from collapsing.
+- **Date+time format:** Updated `formatDate()` in `app.js` to include time via `toLocaleTimeString` with `hour: '2-digit', minute: '2-digit'` options. Now displays e.g. "Feb 20, 2026 02:36 PM" instead of just "Feb 20, 2026".
+- **HTML fallback parsing:** Added `htmlToText()` function in `datacenter-fetcher.ts` that converts HTML to line-per-element text by replacing closing tags with newlines, stripping remaining tags, and decoding common HTML entities. The fetch flow now detects HTML responses (via content-type or `<!DOCTYPE`/`<html` prefix) and converts them before passing to the existing parser. This fixes the root cause of Taipei (and all other cities) not being parsed when the deployed Worker receives HTML instead of markdown from `cloudflare.com/en-gb/network/`.
+
+**Files modified:**
+- `src/public/style.css` — Added generic `.hidden` rule; removed scoped `.hidden` rules; added `.btn-sync:disabled:empty` spinner and sizing
+- `src/public/app.js` — Sync button blank text while syncing; `formatDate` includes time
+- `src/services/datacenter-fetcher.ts` — Added `htmlToText()` function; detect HTML response and convert before parsing
+- `design/prd.md` — Updated FR-009, FR-016, FR-023; added HTML fallback edge case
+- `design/change-request.md` — Moved CR-022 to Finalized
+
+**Rationale:** CR-022 (FR-009, FR-016, FR-023).
+
+---
+
+## 2026-02-20 — CR-020 & CR-021: Updated footer and manual datacenter sync
+
+**Description:** Updated the footer attribution text and added a manual sync button to the datacenter overlay.
+
+**Changes:**
+
+- **CR-020 (Footer update):** Replaced the three-span footer with a single consolidated line: "© 2026 José Dores. Built with Cloudflare Workers / GitHub / GeoNames (CC-BY) / Map tiles: © OpenStreetMap contributors". Each name links to its respective site — Cloudflare Workers added as a new link to `workers.cloudflare.com`.
+- **CR-021 (Manual sync button):** Created a new `POST /api/sync` endpoint (`src/routes/sync.ts`) that calls the same `fetchDatacenterLocations` pipeline used by the daily cron, then returns the updated datacenter data from KV. Added a "Sync Now" button in the datacenter overlay header with Cloudflare orange styling. On click: button disables with "Syncing..." state, calls the sync API, and on success refreshes the overlay list, map markers, and header button count. Refactored `renderDatacenterList` from a nested function to a top-level function so it can be called from both the overlay populate flow and the sync handler.
+
+**Files created:**
+- `src/routes/sync.ts` — `POST /api/sync` handler
+
+**Files modified:**
+- `src/index.ts` — Added sync route, updated JSDoc header
+- `src/public/index.html` — Updated footer; added Sync Now button to datacenter overlay header
+- `src/public/app.js` — Added sync button click handler; refactored `renderDatacenterList` to top-level
+- `src/public/style.css` — Added `.overlay-header-actions`, `.btn-sync` styles
+- `design/prd.md` — Updated FR-022; added FR-023; added `POST /api/sync` API spec; added `sync.ts` to file structure
+- `design/change-request.md` — Moved CR-020 and CR-021 to Finalized
+- `README.md` — Updated features list
+
+**Rationale:** CR-020 (FR-022), CR-021 (FR-023).
+
+---
+
 ## 2026-02-20 — CR-019: Fix Taipei missing from datacenter locations
 
 **Description:** Fixed the datacenter markdown parser to handle city entries without a 2-letter country code, which caused Taipei to be silently skipped.

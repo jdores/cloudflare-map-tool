@@ -217,16 +217,13 @@ document.getElementById('btn-datacenters').addEventListener('click', function ()
 });
 
 function populateDatacenterList() {
-  var loading = document.getElementById('dc-list-loading');
-  var content = document.getElementById('dc-list-content');
-  var summary = document.getElementById('dc-list-summary');
-  var grid = document.getElementById('dc-list-grid');
-  var title = document.getElementById('dc-overlay-title');
-
   if (datacenterData) {
     renderDatacenterList(datacenterData);
     return;
   }
+
+  var loading = document.getElementById('dc-list-loading');
+  var content = document.getElementById('dc-list-content');
 
   loading.classList.remove('hidden');
   content.classList.add('hidden');
@@ -243,59 +240,117 @@ function populateDatacenterList() {
     .catch(function () {
       loading.textContent = 'Failed to load datacenter locations.';
     });
-
-  function renderDatacenterList(data) {
-    var locs = data.locations || [];
-
-    title.textContent = 'Cloudflare Datacenters (' + locs.length + ')';
-    summary.textContent = locs.length + ' datacenter locations across ' + countUniqueCountries(locs) + ' countries. Last updated: ' + formatDate(data.lastUpdated);
-
-    // Group by region, preserving order of first appearance
-    var regionOrder = [];
-    var regionMap = {};
-    for (var i = 0; i < locs.length; i++) {
-      var region = locs[i].region || 'Other';
-      if (!regionMap[region]) {
-        regionMap[region] = [];
-        regionOrder.push(region);
-      }
-      regionMap[region].push(locs[i]);
-    }
-
-    // Sort cities within each region alphabetically
-    for (var r = 0; r < regionOrder.length; r++) {
-      regionMap[regionOrder[r]].sort(function (a, b) {
-        return a.city.localeCompare(b.city);
-      });
-    }
-
-    grid.innerHTML = '';
-    for (var r = 0; r < regionOrder.length; r++) {
-      var regionName = regionOrder[r];
-      var regionLocs = regionMap[regionName];
-
-      // Region heading
-      var heading = document.createElement('div');
-      heading.className = 'dc-region-heading';
-      heading.textContent = regionName + ' (' + regionLocs.length + ')';
-      grid.appendChild(heading);
-
-      // Cities grid for this region
-      var regionGrid = document.createElement('div');
-      regionGrid.className = 'dc-region-grid';
-      for (var j = 0; j < regionLocs.length; j++) {
-        var item = document.createElement('div');
-        item.className = 'dc-list-item';
-        item.innerHTML = regionLocs[j].city + ' <span class="dc-country">' + regionLocs[j].country + '</span>';
-        regionGrid.appendChild(item);
-      }
-      grid.appendChild(regionGrid);
-    }
-
-    loading.classList.add('hidden');
-    content.classList.remove('hidden');
-  }
 }
+
+function renderDatacenterList(data) {
+  var loading = document.getElementById('dc-list-loading');
+  var content = document.getElementById('dc-list-content');
+  var summary = document.getElementById('dc-list-summary');
+  var grid = document.getElementById('dc-list-grid');
+  var title = document.getElementById('dc-overlay-title');
+
+  var locs = data.locations || [];
+
+  title.textContent = 'Cloudflare Datacenters (' + locs.length + ')';
+  summary.textContent = locs.length + ' datacenter locations across ' + countUniqueCountries(locs) + ' countries. Last updated: ' + formatDate(data.lastUpdated);
+
+  // Group by region, preserving order of first appearance
+  var regionOrder = [];
+  var regionMap = {};
+  for (var i = 0; i < locs.length; i++) {
+    var region = locs[i].region || 'Other';
+    if (!regionMap[region]) {
+      regionMap[region] = [];
+      regionOrder.push(region);
+    }
+    regionMap[region].push(locs[i]);
+  }
+
+  // Sort cities within each region alphabetically
+  for (var r = 0; r < regionOrder.length; r++) {
+    regionMap[regionOrder[r]].sort(function (a, b) {
+      return a.city.localeCompare(b.city);
+    });
+  }
+
+  grid.innerHTML = '';
+  for (var r = 0; r < regionOrder.length; r++) {
+    var regionName = regionOrder[r];
+    var regionLocs = regionMap[regionName];
+
+    // Region heading
+    var heading = document.createElement('div');
+    heading.className = 'dc-region-heading';
+    heading.textContent = regionName + ' (' + regionLocs.length + ')';
+    grid.appendChild(heading);
+
+    // Cities grid for this region
+    var regionGrid = document.createElement('div');
+    regionGrid.className = 'dc-region-grid';
+    for (var j = 0; j < regionLocs.length; j++) {
+      var item = document.createElement('div');
+      item.className = 'dc-list-item';
+      item.innerHTML = regionLocs[j].city + ' <span class="dc-country">' + regionLocs[j].country + '</span>';
+      regionGrid.appendChild(item);
+    }
+    grid.appendChild(regionGrid);
+  }
+
+  loading.classList.add('hidden');
+  content.classList.remove('hidden');
+}
+
+// ============================================================
+// Manual sync
+// ============================================================
+
+document.getElementById('btn-sync').addEventListener('click', async function () {
+  var btn = document.getElementById('btn-sync');
+  var originalText = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = '';
+
+  try {
+    var response = await fetch('/api/sync', { method: 'POST' });
+
+    if (!response.ok) {
+      var errData = await response.json().catch(function () { return {}; });
+      var detail = errData.error || 'Server returned status ' + response.status;
+      showBanner('Sync failed: ' + detail, 'error');
+      btn.disabled = false;
+      btn.textContent = originalText;
+      return;
+    }
+
+    var data = await response.json();
+
+    // Update cached data
+    datacenterData = data;
+
+    // Re-render datacenter markers on the map
+    datacenterLayer.clearLayers();
+    var locs = data.locations || [];
+    for (var i = 0; i < locs.length; i++) {
+      createDatacenterMarker(locs[i].lat, locs[i].lon, locs[i].city).addTo(datacenterLayer);
+    }
+
+    // Update the header button count
+    document.getElementById('btn-datacenters').textContent = locs.length + ' Datacenters';
+
+    // Re-render the overlay list
+    renderDatacenterList(data);
+
+    btn.disabled = false;
+    btn.textContent = originalText;
+
+    showBanner('Sync complete — ' + locs.length + ' datacenter locations loaded.', 'success');
+  } catch (err) {
+    console.error('Sync failed:', err);
+    showBanner('Sync failed: ' + (err.message || 'Network error or server timeout') + '.', 'error');
+    btn.disabled = false;
+    btn.textContent = originalText;
+  }
+});
 
 function countUniqueCountries(locations) {
   var countries = {};
@@ -309,7 +364,8 @@ function formatDate(isoString) {
   if (!isoString) return 'Unknown';
   try {
     var d = new Date(isoString);
-    return d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+    return d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) +
+      ' ' + d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
   } catch (e) {
     return isoString;
   }

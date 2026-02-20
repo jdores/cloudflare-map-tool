@@ -22,7 +22,7 @@ export async function handleGetDatacenters(kvDatacenters: KVNamespace): Promise<
       status: 200,
       headers: {
         'Content-Type': 'application/json',
-        'Cache-Control': 'public, max-age=3600',
+        'Cache-Control': 'no-store',
       },
     });
   } catch (error) {

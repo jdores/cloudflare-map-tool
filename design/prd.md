@@ -163,7 +163,7 @@ Serves the static frontend (HTML/CSS/JS).
 
 #### `GET /api/datacenters`
 
-Returns the cached Cloudflare datacenter locations.
+Returns the cached Cloudflare datacenter locations. Response uses `Cache-Control: no-store` to ensure the browser always fetches fresh data (required for sync updates to be visible on page refresh).
 
 **Response `200 OK`:**
 ```json
@@ -233,6 +233,26 @@ Accepts an array of parsed CSV rows and returns geocoded coordinates.
 }
 ```
 
+#### `POST /api/sync`
+
+Triggers a manual refresh of Cloudflare datacenter locations. Runs the same pipeline as the daily cron.
+
+**Response `200 OK`:**
+Returns the full datacenter data object (same shape as `GET /api/datacenters`):
+```json
+{
+  "lastUpdated": "2025-02-19T12:00:00.000Z",
+  "locations": [...]
+}
+```
+
+**Response `500 Internal Server Error`:**
+```json
+{
+  "error": "Sync failed. Check server logs for details."
+}
+```
+
 #### `GET /api/template`
 
 Returns the CSV template file as a download.
@@ -256,20 +276,21 @@ Returns the CSV template file as a download.
 | **FR-006** | Datacenter hover tooltip | When the user hovers over an orange datacenter marker, a tooltip shows the datacenter city name. | P1 |
 | **FR-007** | Download map as PNG (full world view) | A "Download Full Map" button in the header captures the map at a zoom level showing the entire world and saves it as `cloudflare-map-full.png`. Leaflet zoom controls and attribution are hidden during capture. The capture waits for tiles to load before proceeding. | P0 |
 | **FR-008** | Download map as PNG (current viewport) | A "Download Current View" button in the header captures the map at its current zoom level and position and saves it as `cloudflare-map-viewport.png`. Leaflet zoom controls and attribution are hidden during capture. The capture waits for tiles to load before proceeding. | P0 |
-| **FR-009** | Daily cron refresh of datacenter locations | A scheduled cron trigger (time configurable in `wrangler.toml`) fetches `https://www.cloudflare.com/en-gb/network/` with `Accept: text/markdown` header, parses city/country names, geocodes them, and stores results in KV under the `DATACENTERS` namespace. | P0 |
+| **FR-009** | Daily cron refresh of datacenter locations | A scheduled cron trigger (time configurable in `wrangler.toml`) fetches `https://www.cloudflare.com/en-gb/network/` with `Accept: text/markdown` header. If the response is HTML (common when fetching from within a Cloudflare Worker), it is converted to text via `htmlToText()` before parsing. City/country names are parsed, geocoded, and stored in KV under the `DATACENTERS` namespace. | P0 |
 | **FR-010** | Cloudflare branding on page | The page header displays the Cloudflare logo (PNG image from `cloudflare-logo.png`) and a tool title. A favicon (`favicon.png`) is set. Branding appears on the page UI only, not on the map itself. | P1 |
 | **FR-011** | Distinct marker colors | Datacenter markers are orange. Prospect site markers are blue. Colors must be visually distinguishable. | P0 |
 | **FR-012** | CSV validation | Reject CSV files missing the required header row (`city,state,country,lat,lon`). Show a clear error message: "Invalid CSV format. Please use the provided template." | P0 |
 | **FR-013** | Lat/Lon validation | Validate that lat is between -90 and 90, lon is between -180 and 180. Invalid coordinates produce a row-level error. | P1 |
 | **FR-014** | Custom domain and workers.dev disabled | The Worker is served exclusively at `maps.jdores.xyz` using `[[routes]]` with `custom_domain = true` in `wrangler.toml` (DNS record created automatically by Wrangler). The `workers.dev` subdomain is disabled via `workers_dev = false`. | P0 |
 | **FR-015** | CSV Help overlay | A "CSV Help" button in the header opens a modal overlay explaining the CSV template format, column descriptions, precedence rules, and usage examples. | P1 |
-| **FR-016** | Datacenter locations list | A "Datacenters" button in the header (showing the count after data loads, e.g. "336 Datacenters") opens a modal overlay listing all datacenter cities grouped by region (as per the Cloudflare website), with country codes, total count, unique country count, and last-updated date. | P1 |
+| **FR-016** | Datacenter locations list | A "Datacenters" button in the header (showing the count after data loads, e.g. "336 Datacenters") opens a modal overlay listing all datacenter cities grouped by region (as per the Cloudflare website), with country codes, total count, unique country count, and last-updated date and time (e.g. "Feb 20, 2026 02:36 PM"). | P1 |
 | **FR-017** | Consistent header button layout | All action buttons are in the header bar with consistent styling and font. Order left-to-right: Download Template, CSV Help, Upload CSV, Download Full Map, Download Current View, Datacenters. All buttons share the same visual style. | P1 |
 | **FR-018** | App title and tab name | The page title (header and browser tab) is "Cloudflare Map Tool". | P1 |
 | **FR-019** | CSV template filename | The downloaded CSV template is named `customer-locations.csv`. | P1 |
 | **FR-020** | Clean PNG capture | Downloaded PNG images do not include Leaflet zoom controls (+/-) or attribution text. These are hidden during capture and restored afterward. | P1 |
 | **FR-021** | Canvas renderer for reliable capture | The Leaflet map uses `preferCanvas: true` so markers are drawn on a `<canvas>` element rather than SVGs, ensuring `html2canvas` can reliably capture all markers (datacenter and prospect) in downloaded PNGs. | P0 |
-| **FR-022** | GitHub repository link in footer | The page footer includes a link to the GitHub repository (`https://github.com/jdores/cloudflare-map-tool`) alongside the existing GeoNames and OpenStreetMap attribution links. | P2 |
+| **FR-022** | Footer attribution | The page footer displays: "© 2026 José Dores. Built with Cloudflare Workers / GitHub / GeoNames (CC-BY) / Map tiles: © OpenStreetMap contributors". Each name links to its respective site (Cloudflare Workers → `workers.cloudflare.com`, GitHub → `github.com/jdores/cloudflare-map-tool`, GeoNames → `geonames.org`, OpenStreetMap → `openstreetmap.org/copyright`). | P2 |
+| **FR-023** | Manual datacenter sync | The Cloudflare Datacenters overlay includes a "Sync Now" button that triggers a `POST /api/sync` request. The sync runs the same pipeline as the daily cron (fetch CF network page, parse with HTML fallback, geocode, store in KV). On success, the overlay list, map markers, and header button count are all updated to reflect the new data. While syncing, the button is blank (no text), disabled, and shows a CSS spinner animation. | P1 |
 
 ---
 
@@ -320,6 +341,7 @@ project-root/
 │   ├── routes/
 │   │   ├── datacenters.ts        # GET /api/datacenters handler
 │   │   ├── geocode.ts            # POST /api/geocode handler
+│   │   ├── sync.ts               # POST /api/sync handler
 │   │   └── template.ts           # GET /api/template handler
 │   ├── services/
 │   │   ├── geocoder.ts           # Geocoding logic (static → KV → Nominatim)
@@ -392,8 +414,9 @@ project-root/
 | **Nominatim rate limit exceeded** | The Worker enforces 1 req/sec sequentially. If a timeout occurs, retry once after 1 second. If retry fails, return row-level error. |
 | **KV read failure** | Log the error. For datacenter endpoint: return `503`. For geocode endpoint: fall through to Nominatim. |
 | **Cron fails to fetch CF network page** | Log the error. Existing KV data remains unchanged (stale but available). |
+| **CF network page returns HTML instead of markdown** | Detected via content-type header or `<!DOCTYPE`/`<html` prefix. The `htmlToText()` function converts HTML to line-per-element text (closing tags → newlines, strip remaining tags, decode entities). The existing `parseCitiesFromMarkdown()` parser handles the converted text. |
 | **Cron parses 0 datacenters** | Log a warning. Do NOT overwrite existing KV data with empty result — retain previous data. |
-| **Datacenter entry without country code** | Some entries on the CF network page omit the 2-letter country code (e.g. `Taipei\*` instead of `Taipei, TW\*`). The parser handles these as city-only entries with an empty country code. The geocoder resolves the city via the static table and the country is inferred from the geocode result label. |
+| **Datacenter entry without country code** | Some entries on the CF network page omit the 2-letter country code (e.g. `Taipei\*` instead of `Taipei, TW\*`). The parser only accepts city-only entries that end with `*` or `\*` (the asterisk suffix used on the CF network page) and rejects ALL UPPERCASE text. This prevents navigation/footer items (e.g. "COMPANY", "Trust", "Sign up") from being misidentified as datacenter cities when HTML is converted to text. The geocoder resolves the city via the static table and the country is inferred from the geocode result label. |
 | **Lat out of range (-90 to 90)** | Return row-level error: "Invalid latitude {value} on row {N}. Must be between -90 and 90." |
 | **Lon out of range (-180 to 180)** | Return row-level error: "Invalid longitude {value} on row {N}. Must be between -180 and 180." |
 | **Lat provided without lon (or vice versa)** | Return row-level error: "Row {N} has latitude but no longitude (or vice versa). Both are required." |
@@ -426,4 +449,4 @@ The following must be configured manually outside of the codebase:
 2. **Custom Domain** — Update the `[[routes]]` `pattern` in `wrangler.toml` with your domain, or remove the `[[routes]]` block and set `workers_dev = true` to use the default `*.workers.dev` subdomain.
 3. **KV Namespaces** — Create two KV namespaces (`npx wrangler kv namespace create DATACENTERS` and `npx wrangler kv namespace create GEOCODE_CACHE`) and update the `id` fields in `wrangler.toml` with the returned IDs.
 4. **Cloudflare Access** (optional) — Create an Access application for your domain to restrict access.
-5. **Initial datacenter data** — After first deploy, trigger the cron manually (`npx wrangler triggers run scheduled --cron "0 1 * * *"`) or wait for the scheduled 01:00 UTC run to populate datacenter locations.
+5. **Initial datacenter data** — After first deploy, click the **Sync Now** button in the Datacenters overlay, or call `POST /api/sync` directly, or wait for the scheduled 01:00 UTC cron to populate datacenter locations.

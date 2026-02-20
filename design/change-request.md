@@ -31,6 +31,47 @@
 
 ## Finalized
 
+### CR-023: Sync data doesn't persist across page refreshes
+The parser is now working as expected and the correct number of datacenters shows up when I click the Sync Now button. However if I refresh the page, the old number and list of datacenters shows up.
+
+**Completed:** 2026-02-20
+
+**Summary:** The `GET /api/datacenters` response had `Cache-Control: public, max-age=3600`, causing the browser to serve a stale cached response for up to 1 hour after a sync. Changed the header to `Cache-Control: no-store` so the browser always fetches fresh data from KV on each page load. KV reads are sub-millisecond at the edge, so there is no performance penalty.
+
+### CR-022: Datacenter parser noise — false locations from navigation/footer
+The parser was picking up non-city entries from the Cloudflare website navigation and footer (see references/datacenters-window02.png).
+
+**Completed:** 2026-02-20
+
+**Summary:** Tightened the city-only fallback parser in `parseCitiesFromMarkdown()` to require a trailing `*` or `\*` suffix (which real city-only entries like `Taipei*` have, but navigation items don't) and reject ALL UPPERCASE text (catching nav items like "COMPANY", "COMPLIANCE"). This eliminates false positives from `htmlToText()` flattening the full page. Updated PRD edge case documentation.
+
+### CR-022: Button for manual sync
+I clicked the Sync Now button and it didn't pick up Taipei that is still missing. Not sure if the sync is still ongoing. The button should remain blank and unclickable while the sync is in progress.
+I also dont understand the message "Loading datacenter locations..."
+The Last updated: should show the data and the hour of the time the sync finished.
+Screenshot of the window right now in references/datacenters-window.png
+
+**Completed:** 2026-02-20
+
+**Summary:** Fixed 4 issues: (1) Added a generic `.hidden { display: none !important; }` CSS rule — the "Loading datacenter locations..." text was visible alongside the data because the existing `.hidden` rules were scoped to specific classes. (2) Sync button now shows blank text with a CSS spinner animation while syncing, instead of "Syncing..." text. (3) "Last updated" now shows date and time (e.g. "Feb 20, 2026 02:36 PM") instead of date only. (4) Added HTML fallback parsing in `datacenter-fetcher.ts` — the deployed Worker's `fetch()` to cloudflare.com returns HTML instead of markdown; the new `htmlToText()` function converts HTML to line-per-element text that the existing parser handles, fixing the Taipei missing issue (FR-009, FR-023 updated).
+
+### CR-021: Button for manual sync
+The window for Cloudflare Datacenters should have a manual sync button that will trigger a sync of the datacenter locations.
+If the number of locations changes, the button number should show the updated count.
+
+**Completed:** 2026-02-20
+
+**Summary:** Added a `POST /api/sync` endpoint (`src/routes/sync.ts`) that runs the same datacenter fetch/parse/geocode pipeline as the daily cron and returns the updated data. Added a "Sync Now" button in the datacenter overlay header. On click, the button disables with "Syncing..." text, calls the endpoint, and on success updates the overlay list, map markers, and header button count with the refreshed data (FR-023).
+
+### CR-020: Update footer
+Right now the footer shows City data: GeoNames (CC-BY) Map tiles: © OpenStreetMap contributors GitHub with the proper hyperlinks
+I want it to show. "2026 José Dores. Built with Cloudflare Workers / Github / GeoNames (CC-BY) / Map tiles: © OpenStreetMap contributors"
+Keep the same hyperlinks.
+
+**Completed:** 2026-02-20
+
+**Summary:** Replaced the footer content with "© 2026 José Dores. Built with Cloudflare Workers / GitHub / GeoNames (CC-BY) / Map tiles: © OpenStreetMap contributors". All names link to their respective sites: Cloudflare Workers → workers.cloudflare.com, GitHub → github.com/jdores/cloudflare-map-tool, GeoNames → geonames.org, OpenStreetMap → openstreetmap.org/copyright (FR-022 updated).
+
 ### CR-019: Taipei missing from Datacenter locations
 Taipei was missed as a Cloudflare Datacenter location because it has no country code on the Cloudflare network page.
 

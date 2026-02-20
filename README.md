@@ -2,8 +2,6 @@
 
 A web-based tool for Cloudflare Sales employees to visualize prospect site locations against Cloudflare's global datacenter network.
 
-**Live:** [maps.jdores.xyz](https://maps.jdores.xyz) (Cloudflare Access required)
-
 ## Features
 
 - Interactive world map showing Cloudflare datacenter locations (orange markers)
@@ -26,38 +24,73 @@ A web-based tool for Cloudflare Sales employees to visualize prospect site locat
 - **Geocoding:** Bundled GeoNames cities15000 dataset (~40K cities) + OpenStreetMap Nominatim fallback
 - **Language:** TypeScript
 
-## Getting Started
+## Deploy to Your Own Cloudflare Account
 
 ### Prerequisites
 
 - Node.js 20+
-- Cloudflare account with Workers enabled
-- Wrangler CLI (installed as dev dependency)
+- A Cloudflare account with Workers enabled
+- Wrangler CLI (installed as a dev dependency via `npm install`)
 
-### Development
+### 1. Install dependencies
 
 ```bash
 npm install
-npm run dev
 ```
 
-This starts a local dev server at `http://localhost:8787`.
+### 2. Configure `wrangler.toml`
 
-### Deploy
+Open `wrangler.toml` and update the following values:
+
+- **`account_id`** — Replace the placeholder with your Cloudflare account ID (find it in the Cloudflare dashboard under **Workers & Pages > Overview**).
+- **`pattern`** — Replace `maps.example.com` with your custom domain, or remove the `[[routes]]` block entirely and set `workers_dev = true` to use the default `*.workers.dev` subdomain.
+
+### 3. Create KV namespaces
+
+Run these commands to create the two required KV namespaces:
+
+```bash
+npx wrangler kv namespace create DATACENTERS
+npx wrangler kv namespace create GEOCODE_CACHE
+```
+
+Each command will output a namespace ID. Update the `id` fields in `wrangler.toml` under `[[kv_namespaces]]` with the returned IDs:
+
+```toml
+[[kv_namespaces]]
+binding = "DATACENTERS"
+id = "<your-datacenters-namespace-id>"
+
+[[kv_namespaces]]
+binding = "GEOCODE_CACHE"
+id = "<your-geocode-cache-namespace-id>"
+```
+
+### 4. Deploy
 
 ```bash
 npm run deploy
 ```
 
-Deploys to `maps.jdores.xyz` (custom domain configured in `wrangler.toml`).
+### 5. Populate datacenter data
 
-### Trigger Datacenter Refresh
-
-After first deploy, the datacenter data will be empty until the daily cron runs (01:00 UTC). To trigger it manually:
+After the first deploy, the datacenter data will be empty until the daily cron runs (01:00 UTC). To trigger it immediately:
 
 ```bash
 npx wrangler triggers run scheduled --cron "0 1 * * *"
 ```
+
+### 6. (Optional) Restrict access with Cloudflare Access
+
+To limit who can use the tool, create a Cloudflare Access application for your domain in the Zero Trust dashboard.
+
+## Local Development
+
+```bash
+npm run dev
+```
+
+This starts a local dev server at `http://localhost:8787`.
 
 ## CSV Format
 
@@ -101,11 +134,6 @@ src/
     cloudflare-logo.png     # Cloudflare logo
     favicon.png             # Browser favicon
 ```
-
-## Manual Setup
-
-1. **Cloudflare Access** — Create an Access application for `maps.jdores.xyz` to restrict access
-2. **First deploy** — Run `npm run deploy`, then trigger the cron to populate datacenter data
 
 ## License
 

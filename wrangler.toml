@@ -1,12 +1,12 @@
 name = "cloudflare-map"
 main = "src/index.ts"
 compatibility_date = "2025-02-19"
-account_id = "36ddb61117ace3ebf47bbc1e91502a71"
+account_id = "<your-account-id>"
 
 workers_dev = false
 
 [[routes]]
-pattern = "maps.jdores.xyz"
+pattern = "maps.example.com"
 custom_domain = true
 
 [triggers]
@@ -20,8 +20,8 @@ directory = "./src/public"
 
 [[kv_namespaces]]
 binding = "DATACENTERS"
-id = "f4fcd97d2e724a25b878de1471d074a7"
+id = "<your-datacenters-namespace-id>"
 
 [[kv_namespaces]]
 binding = "GEOCODE_CACHE"
-id = "6b89124a4d8b48df84340e715c11e2ee"
+id = "<your-geocode-cache-namespace-id>"

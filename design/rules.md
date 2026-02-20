@@ -41,6 +41,13 @@ Rules the LLM must follow for all code in this repository.
   ```
 - If a project already has a Wrangler config without this section, add it.
 
+## Deployment-Specific Values
+
+- **`wrangler.toml` must never contain real account-specific values when pushed to a remote repository.** Before any push, replace deployment-specific values (account_id, custom domain, KV/R2/D1 namespace IDs) with generic placeholders.
+- The mapping between real values and placeholders is stored in **`.env.deploy`** at the project root (gitignored via the `.env.*` pattern). Format: `REAL_VALUE=PLACEHOLDER`, one per line.
+- Before pushing: read `.env.deploy` and replace each real value with its placeholder in `wrangler.toml`. After pushing: reverse the replacements so the local copy stays deployable.
+- The `/push` command handles this automatically. If `.env.deploy` is missing, the push must stop with a warning.
+
 ## Push Policy
 
 - **Never push code to a remote repository unless the user explicitly runs the `/push` command.** No exceptions — do not push as part of any other workflow, even if it seems convenient.

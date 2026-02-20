@@ -1,5 +1,25 @@
 # Changelog
 
+## 2026-02-20 — CR-017 & CR-018: GitHub link and self-deploy README
+
+**Description:** Added a GitHub repository link to the website footer and rewrote README.md with self-deploy instructions.
+
+**Changes:**
+
+- **CR-017 (GitHub link):** Added a link to `https://github.com/jdores/cloudflare-map-tool` in the page footer (`index.html`), alongside the existing GeoNames and OpenStreetMap attribution links.
+- **CR-018 (Self-deploy README):** Rewrote `README.md` with step-by-step instructions for deploying on any Cloudflare account: configure `account_id`, create KV namespaces, update `wrangler.toml` bindings, deploy, trigger initial cron, and optionally set up Cloudflare Access. Removed reference to being live at `maps.jdores.xyz`. Updated `wrangler.toml` to use placeholder values (`<your-account-id>`, `maps.example.com`, `<your-datacenters-namespace-id>`, `<your-geocode-cache-namespace-id>`). Updated PRD Manual Setup section to match.
+
+**Files modified:**
+- `src/public/index.html` — Added GitHub link to footer
+- `README.md` — Full rewrite with self-deploy instructions
+- `wrangler.toml` — Replaced account_id, domain, and KV namespace IDs with placeholders
+- `design/prd.md` — Added FR-022; updated Manual Setup section with placeholder instructions
+- `design/change-request.md` — Moved CR-017 and CR-018 to Finalized
+
+**Rationale:** CR-017 (FR-022), CR-018.
+
+---
+
 ## 2026-02-20 — CR-017: Full GeoNames cities15000 static geolocation database
 
 **Description:** Replaced the prototype ~500 city dataset with the complete GeoNames cities15000 dataset for comprehensive worldwide city coverage.

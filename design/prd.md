@@ -269,6 +269,7 @@ Returns the CSV template file as a download.
 | **FR-019** | CSV template filename | The downloaded CSV template is named `customer-locations.csv`. | P1 |
 | **FR-020** | Clean PNG capture | Downloaded PNG images do not include Leaflet zoom controls (+/-) or attribution text. These are hidden during capture and restored afterward. | P1 |
 | **FR-021** | Canvas renderer for reliable capture | The Leaflet map uses `preferCanvas: true` so markers are drawn on a `<canvas>` element rather than SVGs, ensuring `html2canvas` can reliably capture all markers (datacenter and prospect) in downloaded PNGs. | P0 |
+| **FR-022** | GitHub repository link in footer | The page footer includes a link to the GitHub repository (`https://github.com/jdores/cloudflare-map-tool`) alongside the existing GeoNames and OpenStreetMap attribution links. | P2 |
 
 ---
 
@@ -420,6 +421,8 @@ project-root/
 
 The following must be configured manually outside of the codebase:
 
-1. **Cloudflare Access** — Create an Access application for `maps.jdores.xyz` to restrict access to Cloudflare employees.
-2. **KV Namespaces** — Already created and bound in `wrangler.toml`: `DATACENTERS` (id: `f4fcd97d2e724a25b878de1471d074a7`) and `GEOCODE_CACHE` (id: `6b89124a4d8b48df84340e715c11e2ee`).
-3. **Initial datacenter data** — After first deploy, trigger the cron manually or wait for the scheduled 01:00 UTC run to populate datacenter locations.
+1. **Cloudflare Account** — Update `account_id` in `wrangler.toml` with your Cloudflare account ID.
+2. **Custom Domain** — Update the `[[routes]]` `pattern` in `wrangler.toml` with your domain, or remove the `[[routes]]` block and set `workers_dev = true` to use the default `*.workers.dev` subdomain.
+3. **KV Namespaces** — Create two KV namespaces (`npx wrangler kv namespace create DATACENTERS` and `npx wrangler kv namespace create GEOCODE_CACHE`) and update the `id` fields in `wrangler.toml` with the returned IDs.
+4. **Cloudflare Access** (optional) — Create an Access application for your domain to restrict access.
+5. **Initial datacenter data** — After first deploy, trigger the cron manually (`npx wrangler triggers run scheduled --cron "0 1 * * *"`) or wait for the scheduled 01:00 UTC run to populate datacenter locations.

@@ -29,11 +29,21 @@
 
 ---
 
-### CR-018: Update README.md
-Update the README.md instructions for developers that want to deploy this project on their own Cloudflare account, with the instructions to update the KV bindings on wrangler.toml and the account id on wrangler.toml. And the commands to create the KV namespaces. If there are any other instructions that need to be updated, ask me for clarification.
-
-
 ## Finalized
+
+### CR-018: Update README.md for self-deploy
+Update the README.md instructions for developers that want to deploy this project on their own Cloudflare account.
+
+**Completed:** 2026-02-20
+
+**Summary:** Rewrote README.md with step-by-step self-deploy instructions: configure account_id, create KV namespaces, update wrangler.toml bindings, deploy, and trigger initial cron. Removed reference to being live at maps.jdores.xyz. Updated wrangler.toml to use placeholder values for account_id, custom domain, and KV namespace IDs. Updated PRD Manual Setup section accordingly.
+
+### CR-017: Add GitHub link
+Add a link to the GitHub repository on the website.
+
+**Completed:** 2026-02-20
+
+**Summary:** Added a GitHub repository link (`https://github.com/jdores/cloudflare-map-tool`) to the page footer alongside existing GeoNames and OpenStreetMap attribution links (FR-022).
 
 ### CR-017: Full static geolocation database
 We started with a limited list of major cities to test the prototype. I would like us to upload the full database to our app now.

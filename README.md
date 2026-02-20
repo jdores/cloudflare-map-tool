@@ -1,89 +1,112 @@
-# New Project Template
+# Cloudflare Map Tool
 
-A reusable project template for building Cloudflare Developer Platform products using an AI-assisted workflow. The idea is to go from a raw product idea to a technical PRD to working code, with an LLM as your collaborator at every step.
+A web-based tool for Cloudflare Sales employees to visualize prospect site locations against Cloudflare's global datacenter network.
 
-## How it works
+**Live:** [maps.jdores.xyz](https://maps.jdores.xyz) (Cloudflare Access required)
 
-1. **Write your idea** in `design/initial-idea.md`
-2. **Run `/kickoff`** — the LLM reads your idea and asks clarifying questions (Discovery phase)
-3. **Say "generate PRD"** — the LLM writes a structured PRD to `design/prd.md`
-4. **Write change requests** in `design/change-request.md` as you iterate
-5. **Run `/change`** — the LLM implements the requests, updates the PRD, and logs everything
-6. **Starting a new session?** Run `/resume` first to get the LLM up to speed, then `/change`
+## Features
 
-Every decision, change, and its rationale lives in files — not buried in chat history.
+- Interactive world map showing Cloudflare datacenter locations (orange markers)
+- Upload prospect site locations via CSV (blue markers)
+- Three-tier geocoding: static lookup table, KV cache, Nominatim fallback
+- Hover tooltips on datacenter markers
+- Download map as PNG (full world view or current viewport) — clean images without zoom controls
+- Downloadable CSV template (`customer-locations.csv`)
+- In-app CSV Help overlay explaining template format and usage
+- Datacenter list overlay organized by region with counts and metadata
+- Error reporting for failed geocoding rows
+- Daily automatic refresh of datacenter locations from cloudflare.com
+- All controls in a consistent header bar with Cloudflare branding
 
-## Project structure
+## Tech Stack
 
-```
-project-root/
-├── .opencode/
-│   └── commands/
-│       ├── kickoff.md            /kickoff — start PRD discovery
-│       ├── resume.md             /resume  — catch up a new LLM session
-│       ├── change.md             /change  — implement change requests
-│       └── push.md               /push    — push code to remote repository
-├── design/
-│   ├── rules.md                  repository rules for the LLM
-│   ├── prd-creator.md            instructions and PRD format for the LLM
-│   ├── initial-idea.md           your raw product idea (you create this)
-│   ├── prd.md                    generated PRD (kept up to date)
-│   ├── change-request.md         outstanding and finalized change requests
-│   ├── changelog.md              log of all code changes
-│   ├── references/               context for the LLM (screenshots, logs, mockups)
-│   └── assets/                   app files for the LLM to integrate (originals stay here)
-├── manual-prompts.md             copy-paste prompts for non-OpenCode tools
-└── src/
-    └── ...                       implemented code
-```
+- **Runtime:** Cloudflare Workers
+- **Storage:** Cloudflare KV (geocoding cache + datacenter data)
+- **Frontend:** Vanilla JS, Leaflet.js, PapaParse, html2canvas
+- **Geocoding:** Bundled GeoNames cities15000 dataset (~40K cities) + OpenStreetMap Nominatim fallback
+- **Language:** TypeScript
 
-## OpenCode commands
+## Getting Started
 
-This template includes four custom [OpenCode](https://opencode.ai) commands in `.opencode/commands/`:
+### Prerequisites
 
-### `/kickoff`
+- Node.js 20+
+- Cloudflare account with Workers enabled
+- Wrangler CLI (installed as dev dependency)
 
-Starts the PRD discovery phase. The LLM reads `design/prd-creator.md` and `design/initial-idea.md`, then asks you clarifying questions before proposing anything. When you're satisfied, say "generate PRD" and it writes the output to `design/prd.md`.
-
-### `/resume`
-
-Catches up a new LLM session on the current project state. The LLM reads the PRD, changelog, and change requests, then explores the existing code in `src/`. It gives you a summary of what's been built, what's outstanding, and any questions — without making changes until you say so. Run this at the start of every new session before `/change`.
-
-### `/change`
-
-Processes outstanding change requests. The LLM reads the current PRD and `design/change-request.md`, implements each request, updates the PRD and `README.md`, moves completed requests to the Finalized section, and logs everything to `design/changelog.md`.
-
-### `/push`
-
-Pushes code to the remote repository. The LLM will never push code unless you explicitly run this command.
-
-- `/push` — on first push, asks for the repository URL interactively
-- `/push <url>` — sets `origin` to the given URL (asks for confirmation if a different remote already exists)
-
-Before every push, it audits the project directory for passwords, secrets, API keys, and tokens — and stops if anything is found.
-
-## Using without OpenCode
-
-If you're using Cursor, Claude, ChatGPT, or any other tool, copy and paste the prompts from `manual-prompts.md` instead.
-
-## Getting started
+### Development
 
 ```bash
-git clone https://github.com/jdores/new-project-template.git my-new-project
-cd my-new-project
+npm install
+npm run dev
 ```
 
-Then:
-1. Edit `design/initial-idea.md` with your product idea
-2. Open OpenCode and run `/kickoff`
+This starts a local dev server at `http://localhost:8787`.
 
-## Key conventions
+### Deploy
 
-- **`design/references/`** is for context only (screenshots, logs, mockups) — these files are never deployed
-- **`design/assets/`** is for app files the LLM should integrate into the project — originals always stay here
-- **`design/prd.md`** is always kept up to date — it represents the current spec, not the original
-- **`design/changelog.md`** tracks every code change with timestamps, files modified, and linked requirements
-- **`design/change-request.md`** uses numbered IDs (CR-001, CR-002, ...) with priority, description, and acceptance criteria
-- **`design/rules.md`** defines repository rules the LLM must always follow (MIT license, secrets audit, push policy, Wrangler version policy, observability)
-- Code is **never pushed** without an explicit `/push` command
-- All projects use the **MIT License**
+```bash
+npm run deploy
+```
+
+Deploys to `maps.jdores.xyz` (custom domain configured in `wrangler.toml`).
+
+### Trigger Datacenter Refresh
+
+After first deploy, the datacenter data will be empty until the daily cron runs (01:00 UTC). To trigger it manually:
+
+```bash
+npx wrangler triggers run scheduled --cron "0 1 * * *"
+```
+
+## CSV Format
+
+Download the template via the "Download Template" button in the app. The CSV has 5 columns:
+
+| Column | Required | Example |
+|--------|----------|---------|
+| `city` | No | `Lisbon` |
+| `state` | No | `California` |
+| `country` | No | `Portugal` |
+| `lat` | No | `38.7223` |
+| `lon` | No | `-9.1393` |
+
+- Not all columns are required per row
+- `lat`/`lon` takes precedence over city/state/country
+- `city` takes precedence over `country` alone
+
+## Project Structure
+
+```
+src/
+  index.ts                  # Worker entry point (router + cron)
+  routes/
+    datacenters.ts          # GET /api/datacenters
+    geocode.ts              # POST /api/geocode
+    template.ts             # GET /api/template
+  services/
+    geocoder.ts             # Three-tier geocoding logic
+    nominatim.ts            # Nominatim API client (rate-limited)
+    datacenter-fetcher.ts   # Cron: fetch CF network page
+  data/
+    cities.json             # ~40K cities (GeoNames cities15000)
+    countries.json          # ~200 countries/territories
+  utils/
+    normalize.ts            # String normalization for lookups
+    csv.ts                  # CSV template generation
+  public/
+    index.html              # Frontend with Leaflet map and overlays
+    style.css               # Styles + Cloudflare branding + overlays
+    app.js                  # Client-side JS (map, CSV, overlays, PNG)
+    cloudflare-logo.png     # Cloudflare logo
+    favicon.png             # Browser favicon
+```
+
+## Manual Setup
+
+1. **Cloudflare Access** — Create an Access application for `maps.jdores.xyz` to restrict access
+2. **First deploy** — Run `npm run deploy`, then trigger the cron to populate datacenter data
+
+## License
+
+MIT

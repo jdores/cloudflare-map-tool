@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cloudflare Map Tool</title>
+  <link rel="icon" type="image/png" href="/favicon.png" />
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin="" />
+
+  <!-- App CSS -->
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <!-- Header with Cloudflare branding -->
+  <header class="app-header">
+    <div class="header-left">
+      <img class="cf-logo" src="/cloudflare-logo.png" alt="Cloudflare" />
+      <h1 class="app-title">Cloudflare Map Tool</h1>
+    </div>
+    <div class="header-right">
+      <button id="btn-download-template" class="btn btn-header" title="Download CSV template">
+        Download Template
+      </button>
+      <button id="btn-csv-help" class="btn btn-header" title="CSV template instructions">
+        CSV Help
+      </button>
+      <label class="btn btn-header" for="csv-upload" title="Upload prospect locations CSV">
+        Upload CSV
+        <input type="file" id="csv-upload" accept=".csv" hidden />
+      </label>
+      <button id="btn-download-full" class="btn btn-header" title="Download full world map as PNG">
+        Download Full Map
+      </button>
+      <button id="btn-download-viewport" class="btn btn-header" title="Download current view as PNG">
+        Download Current View
+      </button>
+      <button id="btn-datacenters" class="btn btn-header" title="View datacenter locations">
+        Datacenters
+      </button>
+    </div>
+  </header>
+
+  <!-- Error/warning banner -->
+  <div id="banner" class="banner hidden"></div>
+
+  <!-- Progress indicator -->
+  <div id="progress" class="progress hidden">
+    <div class="progress-text">Geocoding locations...</div>
+    <div class="progress-bar"><div class="progress-fill"></div></div>
+  </div>
+
+  <!-- Map container -->
+  <div id="map"></div>
+
+  <!-- Footer with attribution -->
+  <footer class="app-footer">
+    <span>City data: <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a> (CC-BY)</span>
+    <span>Map tiles: &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</span>
+  </footer>
+
+  <!-- CSV Help overlay -->
+  <div id="overlay-csv-help" class="overlay hidden">
+    <div class="overlay-content">
+      <div class="overlay-header">
+        <h2>CSV Template Instructions</h2>
+        <button class="overlay-close" data-overlay="overlay-csv-help">&times;</button>
+      </div>
+      <div class="overlay-body">
+        <p>Download the CSV template and fill in your prospect locations. The file has 5 columns:</p>
+        <table class="help-table">
+          <thead>
+            <tr><th>Column</th><th>Required</th><th>Description</th><th>Example</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>city</code></td><td>No</td><td>City name</td><td>Lisbon</td></tr>
+            <tr><td><code>state</code></td><td>No</td><td>State or province</td><td>California</td></tr>
+            <tr><td><code>country</code></td><td>No</td><td>Country name or 2-letter code</td><td>Portugal / PT</td></tr>
+            <tr><td><code>lat</code></td><td>No</td><td>Latitude (-90 to 90)</td><td>38.7223</td></tr>
+            <tr><td><code>lon</code></td><td>No</td><td>Longitude (-180 to 180)</td><td>-9.1393</td></tr>
+          </tbody>
+        </table>
+        <h3>Rules</h3>
+        <ul>
+          <li>Not all columns are required in each row.</li>
+          <li>If <code>lat</code> and <code>lon</code> are provided, they take precedence over city/state/country.</li>
+          <li>If <code>city</code> is provided (with optional state and country), it takes precedence over <code>country</code> alone.</li>
+          <li>Providing just a <code>country</code> will place a marker at the country's geographic center.</li>
+        </ul>
+        <h3>Examples</h3>
+        <pre>city,state,country,lat,lon
+Lisbon,,Portugal,,
+,,Brazil,,
+,,,38.7223,-9.1393
+New York,New York,United States,,</pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- Datacenter list overlay -->
+  <div id="overlay-datacenters" class="overlay hidden">
+    <div class="overlay-content overlay-wide">
+      <div class="overlay-header">
+        <h2 id="dc-overlay-title">Cloudflare Datacenters</h2>
+        <button class="overlay-close" data-overlay="overlay-datacenters">&times;</button>
+      </div>
+      <div class="overlay-body">
+        <div id="dc-list-loading">Loading datacenter locations...</div>
+        <div id="dc-list-content" class="hidden">
+          <p id="dc-list-summary"></p>
+          <div class="dc-list-grid" id="dc-list-grid"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""></script>
+
+  <!-- PapaParse for CSV parsing -->
+  <script src="https://unpkg.com/papaparse@5.4.1/papaparse.min.js"></script>
+
+  <!-- html2canvas for PNG export -->
+  <script src="https://unpkg.com/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+
+  <!-- App JS -->
+  <script src="/app.js"></script>
+</body>
+</html>

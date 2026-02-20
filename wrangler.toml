@@ -1,0 +1,27 @@
+name = "cloudflare-map"
+main = "src/index.ts"
+compatibility_date = "2025-02-19"
+account_id = "36ddb61117ace3ebf47bbc1e91502a71"
+
+workers_dev = false
+
+[[routes]]
+pattern = "maps.jdores.xyz"
+custom_domain = true
+
+[triggers]
+crons = ["0 1 * * *"]
+
+[observability]
+enabled = true
+
+[assets]
+directory = "./src/public"
+
+[[kv_namespaces]]
+binding = "DATACENTERS"
+id = "f4fcd97d2e724a25b878de1471d074a7"
+
+[[kv_namespaces]]
+binding = "GEOCODE_CACHE"
+id = "6b89124a4d8b48df84340e715c11e2ee"

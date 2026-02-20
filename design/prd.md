@@ -393,6 +393,7 @@ project-root/
 | **KV read failure** | Log the error. For datacenter endpoint: return `503`. For geocode endpoint: fall through to Nominatim. |
 | **Cron fails to fetch CF network page** | Log the error. Existing KV data remains unchanged (stale but available). |
 | **Cron parses 0 datacenters** | Log a warning. Do NOT overwrite existing KV data with empty result — retain previous data. |
+| **Datacenter entry without country code** | Some entries on the CF network page omit the 2-letter country code (e.g. `Taipei\*` instead of `Taipei, TW\*`). The parser handles these as city-only entries with an empty country code. The geocoder resolves the city via the static table and the country is inferred from the geocode result label. |
 | **Lat out of range (-90 to 90)** | Return row-level error: "Invalid latitude {value} on row {N}. Must be between -90 and 90." |
 | **Lon out of range (-180 to 180)** | Return row-level error: "Invalid longitude {value} on row {N}. Must be between -180 and 180." |
 | **Lat provided without lon (or vice versa)** | Return row-level error: "Row {N} has latitude but no longitude (or vice versa). Both are required." |

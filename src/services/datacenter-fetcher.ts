@@ -31,6 +31,7 @@ const DATACENTERS_KV_KEY = 'datacenter_locations';
  * The page format (via Markdown for Agents) lists datacenter cities as:
  *   City, CountryCode\*
  *   City, CountryCode
+ *   CityOnly\*          (no country code — e.g. "Taipei\*")
  *
  * Each on its own line, grouped under region headings like "North America", "Europe", etc.
  * The \* suffix indicates certain datacenter tiers and should be stripped.
@@ -104,6 +105,27 @@ function parseCitiesFromMarkdown(markdown: string): Array<{ city: string; countr
         if (!seen.has(key)) {
           seen.add(key);
           locations.push({ city, country: countryCode, region: currentRegion });
+        }
+      }
+      continue;
+    }
+
+    // Fallback: city name without country code (e.g. "Taipei\*", "Taipei*", "Taipei")
+    // Some entries on the CF network page omit the 2-letter country code.
+    if (!trimmed.includes(',')) {
+      const cityOnly = trimmed.replace(/\\\*$/, '').replace(/\*$/, '').trim();
+      if (
+        cityOnly.length > 1 &&
+        cityOnly.length < 80 &&
+        /^[A-ZÀ-Ý]/.test(cityOnly) &&
+        !cityOnly.includes('http') &&
+        !cityOnly.includes('[') &&
+        !cityOnly.includes('!')
+      ) {
+        const key = `${cityOnly.toLowerCase()}:`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          locations.push({ city: cityOnly, country: '', region: currentRegion });
         }
       }
     }

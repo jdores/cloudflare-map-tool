@@ -1,5 +1,23 @@
 # Changelog
 
+## 2026-02-20 — CR-019: Fix Taipei missing from datacenter locations
+
+**Description:** Fixed the datacenter markdown parser to handle city entries without a 2-letter country code, which caused Taipei to be silently skipped.
+
+**Changes:**
+
+- Added a fallback parsing path in `parseCitiesFromMarkdown()` for lines that don't contain a comma (i.e., no `City, CC` pattern). The fallback strips trailing `\*` or `*` suffixes, validates the text looks like a city name (starts with a capital letter, reasonable length, no URLs/markdown), and emits an entry with an empty country code. The existing geocoder resolves the city from the static lookup table, and the country is inferred from the geocode result label (line 196: `loc.country || result.label.split(', ').pop()`).
+- Updated JSDoc comment to document the city-only pattern.
+
+**Files modified:**
+- `src/services/datacenter-fetcher.ts` — Added city-only fallback parser; updated JSDoc
+- `design/prd.md` — Added edge case for datacenter entries without country codes
+- `design/change-request.md` — Moved CR-019 to Finalized
+
+**Rationale:** CR-019 (FR-009 bugfix).
+
+---
+
 ## 2026-02-20 — CR-017 & CR-018: GitHub link and self-deploy README
 
 **Description:** Added a GitHub repository link to the website footer and rewrote README.md with self-deploy instructions.

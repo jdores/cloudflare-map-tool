@@ -31,6 +31,13 @@
 
 ## Finalized
 
+### CR-019: Taipei missing from Datacenter locations
+Taipei was missed as a Cloudflare Datacenter location because it has no country code on the Cloudflare network page.
+
+**Completed:** 2026-02-20
+
+**Summary:** Added a fallback parser in `datacenter-fetcher.ts` for city entries without a 2-letter country code (e.g. `Taipei\*`). The existing regex patterns only matched `City, CC` format; the new fallback handles city-only lines by stripping trailing `\*`/`*` suffixes and emitting an entry with an empty country code. The geocoder resolves the city from the static table and the country is inferred from the geocode result label. Added edge case documentation to PRD.
+
 ### CR-018: Update README.md for self-deploy
 Update the README.md instructions for developers that want to deploy this project on their own Cloudflare account.
 

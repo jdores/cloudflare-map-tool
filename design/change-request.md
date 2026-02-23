@@ -26,10 +26,86 @@
 - [ ] Criterion 2
 
 -->
-
 ---
 
 ## Finalized
+
+### CR-029: Marker size equalization
+The blue prospect dots appeared bigger than the orange datacenter dots.
+
+**Completed:** 2026-02-20
+
+**Summary:** Confirmed that prospect (blue) markers had `radius: 7` and `weight: 1.5` while datacenter (orange) markers had `radius: 5` and `weight: 1`. This was the starting point for the marker sizing work in CR-030. Updated FR-011.
+
+### CR-030: Overlapping marker visibility
+When an orange datacenter dot and a blue prospect dot share the same location, one hides the other. Use differentiated sizing (orange `radius: 7`, blue `radius: 4`) so co-located markers show an orange ring around a blue center. Ensure blue markers always stay on top, even after toggling the datacenter layer or syncing.
+
+**Completed:** 2026-02-20
+
+**Summary:** Set datacenter (orange) markers to `radius: 7` and prospect (blue) markers to `radius: 4`. Added `prospectLayer.bringToFront()` after both the datacenter layer toggle (Show Datacenters) and the Sync Now datacenter rebuild, ensuring blue markers always render on top regardless of user interaction. When both marker types share a location, the smaller blue dot appears inside the larger orange dot, creating a clear co-location indicator. Updated FR-011.
+
+### CR-027: Small edit to the Help overlay
+Where you read "Ask the following prompt to your AI assistant:" replace with "Use this prompt with your preferred AI tool to generate the CSV:"
+
+**Completed:** 2026-02-20
+
+**Summary:** Replaced the Pro-tip intro text from "Ask the following prompt to your AI assistant:" to "Use this prompt with your preferred AI tool to generate the CSV:". Updated FR-015.
+
+### CR-028: Rename button
+"Download Template" should be renamed to "Download CSV Template"
+
+**Completed:** 2026-02-20
+
+**Summary:** Renamed the "Download Template" button to "Download CSV Template" in the header, and updated the matching entry in the Help overlay Buttons table. Updated FR-003, FR-017.
+
+### CR-026: Additional information on the help button
+Add a Pro-tip section at the bottom of the current help section with an AI assistant prompt template for generating CSV files.
+
+**Completed:** 2026-02-20
+
+**Summary:** Added a "Pro-tip" callout section at the bottom of the Help overlay with a copyable AI assistant prompt template. The prompt instructs an AI to research a company's points of presence and generate a CSV file matching the app's format, rules, and examples. Styled as a blue callout box (light blue background, blue border and heading). Updated FR-015.
+
+### CR-025: Re-order buttons
+The hide datacenters button should be moved to the right of the Buttons with the number of datacenters. The "CSV help" button should be the button most to the right.
+
+**Completed:** 2026-02-20
+
+**Summary:** Reordered header buttons to: Download Template, Upload CSV, Download Full Map, Download Current View, Datacenters, Hide/Show Datacenters, Help (rightmost). Updated FR-017.
+
+### CR-026: Rename CSV help button
+This button should be renamed to "Help".
+
+**Completed:** 2026-02-20
+
+**Summary:** Renamed the "CSV Help" button to "Help". Updated the overlay title from "CSV Template Instructions" to "Help". Updated FR-015.
+
+### CR-027: Extend help instructions
+Extend the instructions for the help buttons to include information the function of the different buttons.
+
+**Completed:** 2026-02-20
+
+**Summary:** Added a "Buttons" section to the Help overlay with a table describing each header button (Download Template, Upload CSV, Download Full Map, Download Current View, Datacenters, Hide/Show Datacenters). The CSV template instructions remain below. Made the overlay wider to accommodate the new content. Updated FR-015.
+
+### CR-028: Modify footer
+Remove "© 2026 José Dores." Keep the rest.
+
+**Completed:** 2026-02-20
+
+**Summary:** Removed "© 2026 José Dores." from the footer. Now reads: "Built with Cloudflare Workers / GitHub / GeoNames (CC-BY) / Map tiles: © OpenStreetMap contributors". Updated FR-022.
+
+### CR-029: Consistent button design
+All the buttons should have the same design, colour scheme, font and no bold on the text. The only exception is the "Hide Datacenters" button which should become dark grey with white letters when clicked and toggled to "Show Datacenters".
+
+**Completed:** 2026-02-20
+
+**Summary:** Changed `font-weight` from 500 to 400 on all `.btn` elements. The "Hide Datacenters" toggle now uses the same standard grey style as other buttons when active (datacenters visible), and switches to dark grey (`#404040`) with white text when toggled to "Show Datacenters" (datacenters hidden). Removed the previous Cloudflare orange toggle styling. Updated FR-024.
+
+### CR-024: Hide Cloudflare datacenters
+Add a toggle button that removes the Cloudflare datacenter locations from the map.
+
+**Completed:** 2026-02-20
+
+**Summary:** Added a "Hide Datacenters" / "Show Datacenters" toggle button in the header bar. When active (datacenters visible), the button is Cloudflare orange; when inactive, it uses the standard grey header button style. The toggle uses Leaflet's `map.removeLayer()` / `map.addLayer()` on the existing `datacenterLayer` feature group (FR-024).
 
 ### CR-023: Sync data doesn't persist across page refreshes
 The parser is now working as expected and the correct number of datacenters shows up when I click the Sync Now button. However if I refresh the page, the old number and list of datacenters shows up.

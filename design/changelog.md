@@ -1,5 +1,105 @@
 # Changelog
 
+## 2026-02-20 — CR-029 & CR-030: Marker sizing and overlapping marker visibility
+
+**Description:** Fixed unequal marker sizes and implemented a layered sizing approach so co-located datacenter and prospect markers are both visible.
+
+**Changes:**
+
+- **Datacenter markers (orange):** Changed `radius` from 5 to 7 and tooltip offset from `-6` to `-8`. Orange dots are now the larger background layer.
+- **Prospect markers (blue):** Changed `radius` from 7 to 4 and `weight` from 1.5 to 1. Tooltip offset set to `-5`. Blue dots are the smaller foreground layer.
+- **Z-order enforcement:** Added `prospectLayer.bringToFront()` after both the datacenter layer toggle (Show Datacenters re-add) and the Sync Now datacenter rebuild, ensuring blue markers always render on top regardless of user interaction.
+- **Co-location effect:** When both marker types share a location, the smaller blue dot appears inside the larger orange dot, creating an orange-ring-blue-center indicator.
+
+**Files modified:**
+- `src/public/app.js` — Datacenter radius 5→7; prospect radius 7→4, weight 1.5→1; added `bringToFront()` in toggle and sync handlers
+- `design/prd.md` — Updated FR-011 to describe layered sizing and z-order enforcement
+- `design/change-request.md` — Moved CR-029 and CR-030 to Finalized
+
+**Rationale:** CR-029, CR-030 (FR-011).
+
+---
+
+## 2026-02-20 — CR-027 & CR-028: Help text edit and button rename
+
+**Description:** Two small UI text changes: updated the Pro-tip intro text and renamed the Download Template button.
+
+**Changes:**
+
+- **CR-027 (Help text edit):** Changed the Pro-tip intro from "Ask the following prompt to your AI assistant:" to "Use this prompt with your preferred AI tool to generate the CSV:".
+- **CR-028 (Button rename):** Renamed "Download Template" to "Download CSV Template" in the header button and in the Help overlay Buttons table.
+
+**Files modified:**
+- `src/public/index.html` — Updated Pro-tip intro text; renamed button text and Help table entry
+- `design/prd.md` — Updated FR-003, FR-015, FR-017
+- `design/change-request.md` — Moved CR-027 and CR-028 to Finalized
+
+**Rationale:** CR-027 (FR-015), CR-028 (FR-003, FR-017).
+
+---
+
+## 2026-02-20 — CR-026: Pro-tip section in Help overlay
+
+**Description:** Added a Pro-tip callout section at the bottom of the Help overlay with a copyable AI assistant prompt template.
+
+**Changes:**
+
+- **Pro-tip callout:** Added a blue-themed callout box (`.pro-tip` class) at the bottom of the Help overlay body. Contains a heading "Pro-tip", introductory text, and a `<pre>` block with a prompt template that users can copy-paste to an AI assistant. The prompt instructs the AI to research a company's points of presence and generate a CSV file matching the app's required format, rules, and examples.
+- **CSS styling:** Added `.pro-tip` styles — light blue background (`#eff6ff`), blue border (`#bfdbfe`), blue heading (`#1e40af`), white `<pre>` background with blue border.
+
+**Files modified:**
+- `src/public/index.html` — Added Pro-tip section to Help overlay
+- `src/public/style.css` — Added `.pro-tip` callout styles
+- `design/prd.md` — Updated FR-015 to include Pro-tip section
+- `design/change-request.md` — Moved CR-026 (Pro-tip) to Finalized
+
+**Rationale:** CR-026 (FR-015).
+
+---
+
+## 2026-02-20 — CR-025 to CR-029: Button reorder, Help rename, extended help, footer, consistent design
+
+**Description:** Five UI refinement change requests implemented together.
+
+**Changes:**
+
+- **CR-025 (Button reorder):** New header button order: Download Template, Upload CSV, Download Full Map, Download Current View, Datacenters, Hide/Show Datacenters, Help (rightmost).
+- **CR-026 (Rename to Help):** Renamed "CSV Help" button to "Help". Overlay title changed from "CSV Template Instructions" to "Help".
+- **CR-027 (Extended help):** Added a "Buttons" section to the Help overlay with a table describing each header button and its function. CSV template instructions remain below. Overlay widened (`overlay-wide` class) to accommodate new content.
+- **CR-028 (Footer):** Removed "© 2026 José Dores." from footer. Now reads: "Built with Cloudflare Workers / GitHub / GeoNames (CC-BY) / Map tiles: © OpenStreetMap contributors".
+- **CR-029 (Consistent design):** Changed `.btn` `font-weight` from 500 to 400 (no bold). The datacenter toggle button now uses standard grey style when active (datacenters visible) and dark grey (`#404040`) with white text when inactive ("Show Datacenters"). Removed the previous Cloudflare orange toggle styling.
+
+**Files modified:**
+- `src/public/index.html` — Button order, Help rename, extended help overlay content, footer text
+- `src/public/style.css` — `font-weight: 400` on `.btn`; new toggle styles (standard grey active, dark grey inactive)
+- `design/prd.md` — Updated FR-015, FR-017, FR-022, FR-024
+- `design/change-request.md` — Moved CR-025 through CR-029 to Finalized
+- `README.md` — Updated features list
+
+**Rationale:** CR-025, CR-026, CR-027, CR-028, CR-029 (FR-015, FR-017, FR-022, FR-024).
+
+---
+
+## 2026-02-20 — CR-024: Datacenter layer toggle button
+
+**Description:** Added a toggle button to show/hide datacenter markers on the map.
+
+**Changes:**
+
+- **Toggle button:** Added a "Hide Datacenters" / "Show Datacenters" button in the header bar (between "Download Current View" and "Datacenters"). When datacenters are visible, the button is Cloudflare orange (`active` class); when hidden, it uses the standard grey header button style.
+- **Toggle logic:** Uses Leaflet's `map.hasLayer()` / `map.removeLayer()` / `map.addLayer()` on the existing `datacenterLayer` feature group to toggle visibility without destroying markers.
+
+**Files modified:**
+- `src/public/index.html` — Added `btn-toggle-dc` button in header
+- `src/public/app.js` — Added click handler for datacenter layer toggle
+- `src/public/style.css` — Added `.btn-toggle-dc.active` orange styling
+- `design/prd.md` — Added FR-024; updated FR-017 button order; removed Layer toggle from Future Considerations
+- `design/change-request.md` — Moved CR-024 to Finalized
+
+**Rationale:** CR-024 (FR-024).
+
+---
+
 ## 2026-02-20 — CR-023: Fix sync data not persisting across page refreshes
 
 **Description:** After clicking "Sync Now", refreshing the page showed stale datacenter data instead of the freshly synced data.

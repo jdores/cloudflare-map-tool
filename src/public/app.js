@@ -40,7 +40,7 @@ const prospectLayer = L.featureGroup().addTo(map);
  */
 function createDatacenterMarker(lat, lon, city) {
   const marker = L.circleMarker([lat, lon], {
-    radius: 5,
+    radius: 7,
     fillColor: '#f6821f',
     color: '#c45a00',
     weight: 1,
@@ -52,7 +52,7 @@ function createDatacenterMarker(lat, lon, city) {
     marker.bindTooltip(city, {
       className: 'dc-tooltip',
       direction: 'top',
-      offset: [0, -6],
+      offset: [0, -8],
     });
   }
 
@@ -64,15 +64,15 @@ function createDatacenterMarker(lat, lon, city) {
  */
 function createProspectMarker(lat, lon, label) {
   return L.circleMarker([lat, lon], {
-    radius: 7,
+    radius: 4,
     fillColor: '#2563eb',
     color: '#1e40af',
-    weight: 1.5,
+    weight: 1,
     opacity: 1,
     fillOpacity: 0.85,
   }).bindTooltip(label || '', {
     direction: 'top',
-    offset: [0, -8],
+    offset: [0, -5],
   });
 }
 
@@ -194,6 +194,24 @@ document.addEventListener('keydown', function (e) {
     document.querySelectorAll('.overlay:not(.hidden)').forEach(function (overlay) {
       overlay.classList.add('hidden');
     });
+  }
+});
+
+// ============================================================
+// Datacenter layer toggle
+// ============================================================
+
+document.getElementById('btn-toggle-dc').addEventListener('click', function () {
+  var btn = document.getElementById('btn-toggle-dc');
+  if (map.hasLayer(datacenterLayer)) {
+    map.removeLayer(datacenterLayer);
+    btn.textContent = 'Show Datacenters';
+    btn.classList.remove('active');
+  } else {
+    map.addLayer(datacenterLayer);
+    prospectLayer.bringToFront();
+    btn.textContent = 'Hide Datacenters';
+    btn.classList.add('active');
   }
 });
 
@@ -333,6 +351,7 @@ document.getElementById('btn-sync').addEventListener('click', async function () 
     for (var i = 0; i < locs.length; i++) {
       createDatacenterMarker(locs[i].lat, locs[i].lon, locs[i].city).addTo(datacenterLayer);
     }
+    prospectLayer.bringToFront();
 
     // Update the header button count
     document.getElementById('btn-datacenters').textContent = locs.length + ' Datacenters';

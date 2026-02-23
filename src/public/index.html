@@ -23,10 +23,7 @@
     </div>
     <div class="header-right">
       <button id="btn-download-template" class="btn btn-header" title="Download CSV template">
-        Download Template
-      </button>
-      <button id="btn-csv-help" class="btn btn-header" title="CSV template instructions">
-        CSV Help
+        Download CSV Template
       </button>
       <label class="btn btn-header" for="csv-upload" title="Upload prospect locations CSV">
         Upload CSV
@@ -40,6 +37,12 @@
       </button>
       <button id="btn-datacenters" class="btn btn-header" title="View datacenter locations">
         Datacenters
+      </button>
+      <button id="btn-toggle-dc" class="btn btn-header btn-toggle-dc active" title="Show/hide datacenter markers on the map">
+        Hide Datacenters
+      </button>
+      <button id="btn-csv-help" class="btn btn-header" title="Help and instructions">
+        Help
       </button>
     </div>
   </header>
@@ -58,18 +61,33 @@
 
   <!-- Footer with attribution -->
   <footer class="app-footer">
-    <span>&copy; 2026 Jos&eacute; Dores. Built with <a href="https://workers.cloudflare.com/" target="_blank" rel="noopener">Cloudflare Workers</a> / <a href="https://github.com/jdores/cloudflare-map-tool" target="_blank" rel="noopener">GitHub</a> / <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a> (CC-BY) / Map tiles: &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</span>
+    <span>Built with <a href="https://workers.cloudflare.com/" target="_blank" rel="noopener">Cloudflare Workers</a> / <a href="https://github.com/jdores/cloudflare-map-tool" target="_blank" rel="noopener">GitHub</a> / <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a> (CC-BY) / Map tiles: &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</span>
   </footer>
 
-  <!-- CSV Help overlay -->
+  <!-- Help overlay -->
   <div id="overlay-csv-help" class="overlay hidden">
-    <div class="overlay-content">
+    <div class="overlay-content overlay-wide">
       <div class="overlay-header">
-        <h2>CSV Template Instructions</h2>
+        <h2>Help</h2>
         <button class="overlay-close" data-overlay="overlay-csv-help">&times;</button>
       </div>
       <div class="overlay-body">
-        <p>Download the CSV template and fill in your prospect locations. The file has 5 columns:</p>
+        <h3>Buttons</h3>
+        <table class="help-table">
+          <thead>
+            <tr><th>Button</th><th>Description</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Download CSV Template</td><td>Downloads a CSV template file (<code>customer-locations.csv</code>) with example rows. Fill it in with your prospect locations and upload it back.</td></tr>
+            <tr><td>Upload CSV</td><td>Upload a CSV file with prospect locations. Each row is geocoded and displayed as a blue marker on the map.</td></tr>
+            <tr><td>Download Full Map</td><td>Downloads a PNG image of the full world map with all markers.</td></tr>
+            <tr><td>Download Current View</td><td>Downloads a PNG image of the current map viewport with all visible markers.</td></tr>
+            <tr><td>Datacenters</td><td>Opens an overlay listing all Cloudflare datacenter locations grouped by region, with a Sync Now button to refresh the data.</td></tr>
+            <tr><td>Hide / Show Datacenters</td><td>Toggles the orange Cloudflare datacenter markers on or off the map.</td></tr>
+          </tbody>
+        </table>
+        <h3>CSV Template</h3>
+        <p>The CSV template has 5 columns:</p>
         <table class="help-table">
           <thead>
             <tr><th>Column</th><th>Required</th><th>Description</th><th>Example</th></tr>
@@ -95,6 +113,32 @@ Lisbon,,Portugal,,
 ,,Brazil,,
 ,,,38.7223,-9.1393
 New York,New York,United States,,</pre>
+        <div class="pro-tip">
+          <h3>Pro-tip</h3>
+          <p>Use this prompt with your preferred AI tool to generate the CSV:</p>
+          <pre>Research company &lt;CompanyName&gt; and create a CSV file of all points of presence of this company.
+The CSV file should follow the following structure and rules:
+
+CSV format — 5 columns:
+- city (City name, e.g. Lisbon)
+- state (State or province, e.g. California)
+- country (Country name or 2-letter code, e.g. Portugal / PT)
+- lat (Latitude -90 to 90, e.g. 38.7223)
+- lon (Longitude -180 to 180, e.g. -9.1393)
+
+Rules:
+- Not all columns are required in each row.
+- If lat and lon are provided, they take precedence over city/state/country.
+- If city is provided (with optional state and country), it takes precedence over country alone.
+- Providing just a country will place a marker at the country's geographic center.
+
+Examples:
+city,state,country,lat,lon
+Lisbon,,Portugal,,
+,,Brazil,,
+,,,38.7223,-9.1393
+New York,New York,United States,,</pre>
+        </div>
       </div>
     </div>
   </div>

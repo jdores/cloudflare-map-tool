@@ -6,12 +6,14 @@ A web-based tool for Cloudflare Sales employees to visualize prospect site locat
 
 - Interactive world map showing Cloudflare datacenter locations (orange markers)
 - Upload prospect site locations via CSV (blue markers)
+- Co-located markers show an orange ring around a blue center for clear visibility
 - Three-tier geocoding: static lookup table, KV cache, Nominatim fallback
 - Hover tooltips on datacenter markers
 - Download map as PNG (full world view or current viewport) — clean images without zoom controls
-- Downloadable CSV template (`customer-locations.csv`)
-- In-app CSV Help overlay explaining template format and usage
+- Downloadable CSV template via "Download CSV Template" button (`customer-locations.csv`)
+- In-app Help overlay explaining button functions, CSV template format and usage
 - Datacenter list overlay organized by region with counts and metadata
+- Toggle button to show/hide datacenter markers on the map
 - Manual sync button in datacenter overlay to refresh locations on demand
 - Error reporting for failed geocoding rows
 - Daily automatic refresh of datacenter locations from cloudflare.com (+ manual sync via API)
@@ -95,7 +97,7 @@ This starts a local dev server at `http://localhost:8787`.
 
 ## CSV Format
 
-Download the template via the "Download Template" button in the app. The CSV has 5 columns:
+Download the template via the "Download CSV Template" button in the app. The CSV has 5 columns:
 
 | Column | Required | Example |
 |--------|----------|---------|

@@ -67,7 +67,7 @@ body {
   border: none;
   border-radius: 4px;
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 400;
   cursor: pointer;
   text-decoration: none;
   transition: background-color 0.15s, opacity 0.15s;
@@ -85,6 +85,28 @@ body {
 
 .btn-header:hover {
   background: #e8e8e8;
+}
+
+/* Toggle active = datacenters visible (standard look) */
+.btn-toggle-dc.active {
+  background: #f5f5f5;
+  color: #1a1a1a;
+  border: 1px solid #d0d0d0;
+}
+
+.btn-toggle-dc.active:hover {
+  background: #e8e8e8;
+}
+
+/* Toggle inactive = datacenters hidden (dark grey) */
+.btn-toggle-dc:not(.active) {
+  background: #404040;
+  color: #fff;
+  border: 1px solid #333;
+}
+
+.btn-toggle-dc:not(.active):hover {
+  background: #555;
 }
 
 /* Banner (errors/warnings) */
@@ -373,6 +395,29 @@ body {
   background: #f5f5f5;
   font-weight: 600;
   color: #1a1a1a;
+}
+
+/* Pro-tip callout */
+.pro-tip {
+  margin-top: 18px;
+  padding: 14px 16px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 6px;
+}
+
+.pro-tip h3 {
+  color: #1e40af;
+  margin-top: 0;
+}
+
+.pro-tip p {
+  margin-bottom: 8px;
+}
+
+.pro-tip pre {
+  background: #fff;
+  border: 1px solid #dbeafe;
 }
 
 /* Datacenter list — region grouped */
